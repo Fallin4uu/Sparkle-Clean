@@ -1,38 +1,45 @@
+<?php require_once 'api/db_connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Schedule a Cleaning - SparkleClean</title>
   <link rel="stylesheet" href="style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
 
 <body>
-  <?php session_start();
-  include 'api/db_connect.php'; ?>
-  <header class="main-header">
-    <div class="container">
-      <h1><a href="home.php">SparkleClean</a></h1>
-      <nav>
-        <ul>
-          <li><a href="services.php">Services</a></li>
-          <li><a href="reviews.php">Reviews</a></li>
-          <li><a href="workers.php">Our Team</a></li>
-          <li><a href="contact.php">Contact</a></li>
-          <li><a href="schedule.php" class="btn-nav active">Schedule</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+    <?php include 'header.php'; ?>
 
   <main class="container section">
     <h1 class="page-title">Book Your Cleaning Appointment</h1>
     <div class="form-container">
-      <?php if (isset($_SESSION['client_id'])): ?>
+      <?php
+      $errors = [
+        'validation_error' => 'Please choose a service and enter the address.',
+        'bad_date' => 'Please choose a date and time in the future.',
+      ];
+      if (isset($errors[$_GET['status'] ?? ''])) {
+        echo '<div class="alert alert-danger">' . $errors[$_GET['status']] . '</div>';
+      }
+      $verified = false;
+      if (isset($_SESSION['client_id'])) {
+        $stmt = $conn->prepare("SELECT nid_verified FROM clients WHERE id = ?");
+        $stmt->bind_param("i", $_SESSION['client_id']);
+        $stmt->execute();
+        $verified = !empty($stmt->get_result()->fetch_assoc()['nid_verified']);
+      }
+      ?>
+      <?php if (isset($_SESSION['client_id']) && !$verified): ?>
+        <p>We need to verify your National ID before your first booking. Please upload it, or check its status, on your <a
+            href="dashboard.php">dashboard</a>.</p>
+      <?php elseif ($verified): ?>
         <p>Welcome, <?php echo htmlspecialchars($_SESSION['client_name']); ?>! Fill out the form below to request an
           appointment. We will contact you to confirm.</p>
         <form action="api/schedule_appointment.php" method="POST">
+<?php echo csrf_field(); ?>
           <div class="input-group">
             <label for="service">Select Service</label>
             <select id="service" name="service_id" required>
@@ -40,14 +47,15 @@
               <?php
               $result = $conn->query("SELECT id, service_name FROM services ORDER BY service_name");
               while ($service = $result->fetch_assoc()) {
-                echo "<option value='{$service['id']}'>{$service['service_name']}</option>";
+                $selected = (int) ($_GET['service'] ?? 0) === (int) $service['id'] ? ' selected' : '';
+                echo '<option value="' . $service['id'] . '"' . $selected . '>' . h($service['service_name']) . '</option>';
               }
               ?>
             </select>
           </div>
           <div class="input-group">
             <label for="date">Preferred Date & Time</label>
-            <input type="datetime-local" id="date" name="appointment_date" required>
+            <input type="datetime-local" id="date" name="appointment_date" min="<?php echo date('Y-m-d\TH:i'); ?>" required>
           </div>
           <div class="input-group">
             <label for="address">Cleaning Address</label>

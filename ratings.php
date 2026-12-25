@@ -1,28 +1,26 @@
 <?php
-require_once "config.php";
+// Saves a client's rating of a team member (form on workers.php)
+require_once "api/db_connect.php";
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $worker_id = trim($_POST['worker_id']);
-    $rating = trim($_POST['rating']);
-    $comment = trim($_POST['comment']);
-    // In a real app, you would get the user_id from the session
-    // $user_id = $_SESSION['id']; 
-
-    if (!empty($worker_id) && !empty($rating)) {
-        $sql = "INSERT INTO ratings (worker_id, rating, comment) VALUES (?, ?, ?)";
-        if ($stmt = $conn->prepare($sql)) {
-            $stmt->bind_param("iis", $worker_id, $rating, $comment);
-
-            if ($stmt->execute()) {
-                header("location: workers.php?status=success");
-            } else {
-                header("location: workers.php?status=error");
-            }
-            $stmt->close();
-        }
-    } else {
-        header("location: workers.php?status=invalid");
-    }
-    $conn->close();
+if (!isset($_SESSION['client_id'])) {
+    redirect("login.php?error=loginrequired");
 }
-?>
+require_form("workers.php");
+
+$worker_id = (int) post('worker_id');
+$rating = (int) post('rating');
+$comment = post('comment');
+
+$stmt = $conn->prepare("SELECT id FROM workers WHERE id = ? AND is_active = TRUE");
+$stmt->bind_param("i", $worker_id);
+$stmt->execute();
+if ($stmt->get_result()->num_rows !== 1 || $rating < 1 || $rating > 5) {
+    redirect("workers.php?status=invalid");
+}
+
+// One rating per client and worker: rating again replaces the old one
+$stmt = $conn->prepare("INSERT INTO ratings (worker_id, client_id, rating, comment) VALUES (?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment)");
+$stmt->bind_param("iiis", $worker_id, $_SESSION['client_id'], $rating, $comment);
+$stmt->execute();
+redirect("workers.php?status=success");

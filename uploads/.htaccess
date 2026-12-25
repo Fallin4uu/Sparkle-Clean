@@ -1,0 +1,2 @@
+# National ID photos: nobody can open these by address. Admins see them through api/nid_image.php.
+Require all denied

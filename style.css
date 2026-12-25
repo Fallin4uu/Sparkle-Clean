@@ -134,6 +134,10 @@ img {
   width: 100%;
 }
 
+.main-header nav a.btn-nav {
+  color: #fff;
+}
+
 .btn-nav {
   background: var(--primary-color);
   color: #fff;
@@ -152,7 +156,7 @@ img {
 
 /* --- 3. Hero Section --- */
 .hero {
-  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://placehold.co/1600x800/EFEFEF/333333?text=Clean+Living+Space') no-repeat center center/cover;
+  background: linear-gradient(135deg, #004a99, #0077b6);
   color: #fff;
   text-align: center;
   padding: 6rem 0;
@@ -508,6 +512,12 @@ img {
     gap: 1rem;
   }
 
+  .main-header nav ul {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+  }
+
   /* Responsive Table for Fees Page */
   .fees-table thead {
     display: none;
@@ -544,4 +554,55 @@ img {
     font-weight: bold;
     color: var(--dark-color);
   }
+}
+
+/* -- Worker ratings -- */
+.worker-rating {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.rate-form {
+  margin-top: 0.5rem;
+}
+
+.rate-form select {
+  padding: 0.35rem;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+}
+
+/* -- Buttons used in tables and cards -- */
+.btn-secondary,
+.btn-success,
+.btn-danger {
+  display: inline-block;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: var(--border-radius);
+  color: #fff;
+  font-family: var(--font-family);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-secondary { background: var(--secondary-color); }
+.btn-success { background: var(--success-color); }
+.btn-danger { background: var(--cancelled-color); }
+
+.btn-secondary:hover,
+.btn-success:hover,
+.btn-danger:hover {
+  opacity: 0.85;
+}
+
+.small-btn {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.admin-table-container {
+  overflow-x: auto;
+  margin-bottom: 2rem;
 }

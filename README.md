@@ -51,11 +51,12 @@ Open the api/db_connect.php
 
 Verify that the database credentials ($servername, $username, $password, $dbname) match your local MySQL setup. The default XAMPP setup usually has a blank password for the root user.
 
-**Create Uploads Directory:**
+**Upgrading an older database:** if you imported `sparkle_clean.sql` before, import `upgrade.sql` once to add worker ratings.
 
-In the root directory of the project, create a new folder named uploads.
+**Demo accounts (local use only):**
 
-Inside the uploads folder, create another folder named nid. This is required for the NID verification image uploads.
+- Admin: `admin` / `admin123` at `admin_login.php`. Change the password at the bottom of the admin dashboard before putting the site online.
+- Client: `demo@example.com` / `demo1234`
 
 **Run the Application:**
 
@@ -82,8 +83,13 @@ Open your web browser and navigate to http://localhost/sparkle-clean/home.php.
     ├── 📄 header.php           # Reusable dynamic header
     ├── 📄 style.css            # Single stylesheet for all pages
     ├── 📄 sparkle_clean.sql   # SQL file for database creation
+    ├── 📄 upgrade.sql         # Adds newer tables to an existing database
     ├── 📁 api/                  # Backend scripts
         ├── 📄 admin_verify_handler.php
+        ├── 📄 admin_update.php
+        ├── 📄 nid_image.php
+        ├── 📄 schedule_appointment.php
+        ├── 📄 cancel_appointment.php
         ├── 📄 db_connect.php
         ├── 📄 register.php
         ├── 📄 login.php
