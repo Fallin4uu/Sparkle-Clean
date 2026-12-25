@@ -1,11 +1,9 @@
 <?php
-session_start();
+require_once 'api/db_connect.php';
 // If the user is not logged in, redirect to the login page.
 if (!isset($_SESSION['client_id'])) {
-    header("Location: login.php");
-    exit();
+    redirect("login.php?error=loginrequired");
 }
-include 'api/db_connect.php';
 
 // Fetch client data, including NID status
 $client_id = $_SESSION['client_id'];
@@ -15,9 +13,12 @@ $stmt->bind_param("i", $client_id);
 $stmt->execute();
 $client_result = $stmt->get_result();
 $client = $client_result->fetch_assoc();
+if (!$client) { // the account was deleted while its session was still open
+    redirect("api/logout.php");
+}
 
 // Fetch client appointments
-$appt_sql = "SELECT a.appointment_date, a.status, s.service_name FROM appointments a JOIN services s ON a.service_id = s.id WHERE a.client_id = ? ORDER BY a.appointment_date DESC";
+$appt_sql = "SELECT a.id, a.appointment_date, a.status, s.service_name FROM appointments a JOIN services s ON a.service_id = s.id WHERE a.client_id = ? ORDER BY a.appointment_date DESC";
 $stmt = $conn->prepare($appt_sql);
 $stmt->bind_param("i", $client_id);
 $stmt->execute();
@@ -28,28 +29,31 @@ $appointments_result = $stmt->get_result();
 
 <head>
     <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Client Dashboard - SparkleClean</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
 
 <body>
-    <header class="main-header">
-        <div class="container">
-            <h1><a href="home.php">SparkleClean</a></h1>
-            <nav>
-                <ul>
-                    <li><a href="services.php">Services</a></li>
-                    <li><a href="dashboard.php" class="active">Dashboard</a></li>
-                    <li><a href="schedule.php">Schedule</a></li>
-                    <li><a href="api/logout.php">Logout</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <?php include 'header.php'; ?>
 
     <main class="container section">
         <h1 class="page-title">Welcome, <?php echo htmlspecialchars($client['full_name']); ?>!</h1>
+
+        <?php
+        $notices = [
+            'booked' => ['success', 'Your appointment request was sent. We will contact you to confirm it.'],
+            'cancelled' => ['success', 'Your appointment was cancelled.'],
+            'nid_success' => ['success', 'Your NID photos were uploaded. We will review them soon.'],
+            'upload_error' => ['danger', 'Please upload both sides as JPG or PNG photos, each smaller than 5 MB.'],
+            'verify_first' => ['danger', 'Your NID must be verified before you can book.'],
+            'error' => ['danger', 'That did not work. Please try again.'],
+        ];
+        if ($notice = $notices[$_GET['status'] ?? ''] ?? null) {
+            echo '<div class="alert alert-' . $notice[0] . '">' . $notice[1] . '</div>';
+        }
+        ?>
 
         <!-- NID Verification Section -->
         <div class="dashboard-card">
@@ -61,13 +65,14 @@ $appointments_result = $stmt->get_result();
             <?php else: ?>
                 <p>Please upload photos of your National ID (NID) card to verify your account and schedule services.</p>
                 <form action="api/verify_nid.php" method="POST" enctype="multipart/form-data" class="nid-form">
+                    <?php echo csrf_field(); ?>
                     <div class="input-group">
                         <label for="nid_front">NID Front Side</label>
-                        <input type="file" id="nid_front" name="nid_front" required>
+                        <input type="file" id="nid_front" name="nid_front" accept="image/jpeg,image/png" required>
                     </div>
                     <div class="input-group">
                         <label for="nid_back">NID Back Side</label>
-                        <input type="file" id="nid_back" name="nid_back" required>
+                        <input type="file" id="nid_back" name="nid_back" accept="image/jpeg,image/png" required>
                     </div>
                     <button type="submit" class="btn-primary">Upload for Verification</button>
                 </form>
@@ -84,6 +89,7 @@ $appointments_result = $stmt->get_result();
                             <th>Service</th>
                             <th>Date & Time</th>
                             <th>Status</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,6 +100,17 @@ $appointments_result = $stmt->get_result();
                                 </td>
                                 <td data-label="Status"><span
                                         class="status-badge status-<?php echo strtolower($appt['status']); ?>"><?php echo htmlspecialchars($appt['status']); ?></span>
+                                </td>
+                                <td data-label="Action">
+                                    <?php if (in_array($appt['status'], ['Pending', 'Confirmed'], true)): ?>
+                                        <form action="api/cancel_appointment.php" method="POST" onsubmit="return confirm('Cancel this appointment?');">
+                                            <?php echo csrf_field(); ?>
+                                            <input type="hidden" name="appointment_id" value="<?php echo $appt['id']; ?>">
+                                            <button type="submit" class="btn-danger small-btn">Cancel</button>
+                                        </form>
+                                    <?php else: ?>
+                                        –
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endwhile; ?>

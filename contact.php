@@ -1,3 +1,4 @@
+<?php require_once 'api/db_connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -18,7 +19,7 @@
         if (isset($_GET['status'])) {
             if ($_GET['status'] == 'success') {
                 echo '<div class="alert alert-success">Thank you for your message! We will get back to you shortly.</div>';
-            } else {
+            } elseif ($_GET['status'] != 'expired') {
                 echo '<div class="alert alert-danger">There was an error sending your message. Please try again.</div>';
             }
         }
@@ -45,6 +46,7 @@
             <div class="contact-form-container">
                 <h3>Send Us a Message</h3>
                 <form action="api/contact_handler.php" method="POST">
+<?php echo csrf_field(); ?>
                     <div class="input-group">
                         <label for="name">Full Name</label>
                         <input type="text" id="name" name="name" required>

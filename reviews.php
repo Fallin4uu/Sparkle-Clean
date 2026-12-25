@@ -1,29 +1,17 @@
+<?php require_once 'api/db_connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Client Reviews - SparkleClean</title>
   <link rel="stylesheet" href="style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
 </head>
 
 <body>
-  <?php session_start(); include 'api/db_connect.php'; ?>
-  <header class="main-header">
-    <div class="container">
-      <h1><a href="home.php">SparkleClean</a></h1>
-      <nav>
-        <ul>
-          <li><a href="services.php">Services</a></li>
-          <li><a href="reviews.php" class="active">Reviews</a></li>
-          <li><a href="workers.php">Our Team</a></li>
-          <li><a href="contact.php">Contact</a></li>
-          <li><a href="schedule.php" class="btn-nav">Schedule</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+    <?php include 'header.php'; ?>
 
   <main class="container section">
     <h1 class="page-title">What Our Clients Say</h1>
@@ -49,8 +37,16 @@
 
     <div class="review-form-container">
       <h2>Leave a Review</h2>
+      <?php
+      if (($_GET['status'] ?? '') === 'success') {
+          echo '<div class="alert alert-success">Thank you for your review!</div>';
+      } elseif (($_GET['status'] ?? '') === 'error') {
+          echo '<div class="alert alert-danger">Please choose a rating and write a few words.</div>';
+      }
+      ?>
       <?php if (isset($_SESSION['client_id'])): ?>
       <form action="api/submit_review.php" method="POST">
+<?php echo csrf_field(); ?>
         <div class="input-group">
           <label for="rating">Your Rating</label>
           <select id="rating" name="rating" required>

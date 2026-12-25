@@ -1,3 +1,4 @@
+<?php require_once 'api/db_connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,22 +12,7 @@
 
 <body>
 
-  <?php include 'api/db_connect.php'; ?>
-
-  <header class="main-header">
-    <div class="container">
-      <h1><a href="home.php">SparkleClean</a></h1>
-      <nav>
-        <ul>
-          <li><a href="services.php">Services</a></li>
-          <li><a href="reviews.php">Reviews</a></li>
-          <li><a href="workers.php">Our Team</a></li>
-          <li><a href="contact.php">Contact</a></li>
-          <li><a href="schedule.php" class="btn-nav">Schedule</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+    <?php include 'header.php'; ?>
 
   <main>
     <section class="hero" role="banner">

@@ -1,68 +1,51 @@
 <?php
-session_start();
 include 'db_connect.php';
 
 if (!isset($_SESSION['client_id'])) {
-    header("Location: ../login.php?error=loginrequired");
-    exit();
+    redirect("../login.php?error=loginrequired");
+}
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !$_POST && !$_FILES) {
+    redirect("../dashboard.php?status=upload_error"); // PHP drops everything when the upload is too large
+}
+require_form("../dashboard.php");
+$client_id = $_SESSION['client_id'];
+$target_dir = __DIR__ . "/../uploads/nid/";
+if (!is_dir($target_dir)) {
+    mkdir($target_dir, 0750, true);
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $client_id = $_SESSION['client_id'];
-
-    $target_dir = "../uploads/nid/";
-
-    // Function to handle file upload
-    function uploadFile($file_input_name, $client_id, $file_type)
-    {
-        global $target_dir;
-        $target_file = $target_dir . basename($_FILES[$file_input_name]["name"]);
-        $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
-
-        // Generate a unique filename
-        $new_filename = $client_id . "_" . $file_type . "_" . time() . "." . $imageFileType;
-        $final_path = $target_dir . $new_filename;
-
-        // Check if image file is a actual image or fake image
-        if (!getimagesize($_FILES[$file_input_name]["tmp_name"])) {
-            return ["success" => false, "error" => "File is not an image."];
-        }
-
-        // Allow certain file formats
-        if ($imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg") {
-            return ["success" => false, "error" => "Sorry, only JPG, JPEG, & PNG files are allowed."];
-        }
-
-        if (move_uploaded_file($_FILES[$file_input_name]["tmp_name"], $final_path)) {
-            // Return the relative path to store in DB
-            return ["success" => true, "path" => "uploads/nid/" . $new_filename];
-        } else {
-            return ["success" => false, "error" => "Sorry, there was an error uploading your file."];
-        }
+/** Checks one uploaded photo and returns the new file name to store it under, or null. */
+function check_photo(string $field): ?string
+{
+    $file = $_FILES[$field] ?? null;
+    if (!$file || $file['error'] !== UPLOAD_ERR_OK || $file['size'] > 5 * 1024 * 1024) {
+        return null;
     }
-
-    $front_upload = uploadFile("nid_front", $client_id, "front");
-    $back_upload = uploadFile("nid_back", $client_id, "back");
-
-    if ($front_upload["success"] && $back_upload["success"]) {
-        $nid_front_url = $front_upload["path"];
-        $nid_back_url = $back_upload["path"];
-
-        $sql = "UPDATE clients SET nid_front_url = ?, nid_back_url = ? WHERE id = ?";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("ssi", $nid_front_url, $nid_back_url, $client_id);
-
-        if ($stmt->execute()) {
-            header("Location: ../dashboard.php?status=nid_success");
-        } else {
-            header("Location: ../dashboard.php?status=db_error");
-        }
-        $stmt->close();
-    } else {
-        // Handle upload error
-        $error = $front_upload["error"] ?? $back_upload["error"];
-        header("Location: ../dashboard.php?status=upload_error&msg=" . urlencode($error));
-    }
-    $conn->close();
+    // Decide by the file's contents, never by the name the visitor gave it
+    $extension = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][@getimagesize($file['tmp_name'])[2] ?? 0] ?? null;
+    return $extension ? bin2hex(random_bytes(16)) . ".$extension" : null; // a name nobody can guess
 }
-?>
+
+// A client who is verified, or waiting for a review, cannot replace the photos
+$stmt = $conn->prepare("SELECT nid_verified, nid_front_url FROM clients WHERE id = ?");
+$stmt->bind_param("i", $client_id);
+$stmt->execute();
+$client = $stmt->get_result()->fetch_assoc();
+if (!$client || $client['nid_verified'] || $client['nid_front_url']) {
+    redirect("../dashboard.php");
+}
+
+$front = check_photo("nid_front");
+$back = check_photo("nid_back");
+if (
+    !$front || !$back
+    || !move_uploaded_file($_FILES['nid_front']['tmp_name'], $target_dir . $front)
+    || !move_uploaded_file($_FILES['nid_back']['tmp_name'], $target_dir . $back)
+) {
+    redirect("../dashboard.php?status=upload_error");
+}
+
+$stmt = $conn->prepare("UPDATE clients SET nid_front_url = ?, nid_back_url = ? WHERE id = ?");
+$stmt->bind_param("ssi", $front, $back, $client_id);
+$stmt->execute();
+redirect("../dashboard.php?status=nid_success");

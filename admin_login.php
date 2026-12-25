@@ -1,8 +1,10 @@
+<?php require_once 'api/db_connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Login - SparkleClean</title>
     <link rel="stylesheet" href="style.css" />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -23,6 +25,7 @@
             }
             ?>
             <form action="api/admin_login_handler.php" method="POST">
+<?php echo csrf_field(); ?>
                 <div class="input-group">
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" required>
