@@ -95,12 +95,27 @@ CREATE TABLE `reviews` (
   CONSTRAINT `reviews_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Password: admin123
-INSERT INTO `admins` (`id`, `username`, `password`, `full_name`, `email`, `role`) VALUES
-(1, 'admin', '$2y$10$eI8.4w.yN.1c0o5XbJ3W7e.KzG4y.v.gG5.zF8B.qY7.uG2.oQ2iK', 'Administrator', 'admin@sparkleclean.com', 'superadmin');
+CREATE TABLE IF NOT EXISTS `ratings` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `worker_id` INT(11) NOT NULL,
+  `client_id` INT(11) NOT NULL,
+  `rating` TINYINT(4) NOT NULL CHECK (`rating` >= 1 AND `rating` <= 5),
+  `comment` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `one_per_client` (`worker_id`, `client_id`),
+  KEY `client_id` (`client_id`),
+  CONSTRAINT `ratings_ibfk_1` FOREIGN KEY (`worker_id`) REFERENCES `workers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ratings_ibfk_2` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `clients` (`id`, `full_name`, `email`, `password`, `phone_number`, `address`, `registered_at`, `nid_number`, `nid_front_url`, `nid_back_url`, `nid_verified`) VALUES
-(1, 'Demo Client', 'demo@example.com', '$2y$10$SzV64mP6WzwGlC0kREHU2enxPQBGvKkoCIzE4OnrkbkmTmKG67X46', '01700000000', NULL, '2025-09-09 00:53:51', '1234567890', NULL, NULL, 0);
+-- Demo admin for local use: username admin, password admin123. Change it in the admin dashboard before going online.
+INSERT INTO `admins` (`id`, `username`, `password`, `full_name`, `email`, `role`) VALUES
+(1, 'admin', '$2y$10$FB3Mo4gNY5ADYtHHsr34kufM4xyC7udlseFtomLvLTGtITCuYo25q', 'Administrator', 'admin@sparkleclean.com', 'superadmin');
+
+-- Demo client for local use: demo@example.com, password demo1234
+INSERT INTO `clients` (`id`, `full_name`, `email`, `password`, `phone_number`, `nid_number`, `nid_verified`) VALUES
+(1, 'Demo Client', 'demo@example.com', '$2y$10$SzV64mP6WzwGlC0kREHU2enxPQBGvKkoCIzE4OnrkbkmTmKG67X46', '01700000000', '1234567890', 1);
 
 INSERT INTO `services` (`id`, `service_name`, `description`, `icon_url`, `base_fee`) VALUES
 (1, 'Residential Cleaning', 'Comprehensive cleaning solutions for your home, from regular upkeep to deep cleaning.', 'https://img.icons8.com/fluency/96/000000/house.png', '120.00'),
