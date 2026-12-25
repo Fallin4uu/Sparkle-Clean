@@ -1,132 +1,34 @@
 <?php
-require_once 'api/db_connect.php';
-// If the user is not logged in, redirect to the login page.
-if (!isset($_SESSION['client_id'])) {
-    redirect("login.php?error=loginrequired");
-}
-
-// Fetch client data, including NID status
-$client_id = $_SESSION['client_id'];
-$client_sql = "SELECT * FROM clients WHERE id = ?";
-$stmt = $conn->prepare($client_sql);
-$stmt->bind_param("i", $client_id);
-$stmt->execute();
-$client_result = $stmt->get_result();
-$client = $client_result->fetch_assoc();
-if (!$client) { // the account was deleted while its session was still open
-    redirect("api/logout.php");
-}
-
-// Fetch client appointments
-$appt_sql = "SELECT a.id, a.appointment_date, a.status, s.service_name FROM appointments a JOIN services s ON a.service_id = s.id WHERE a.client_id = ? ORDER BY a.appointment_date DESC";
-$stmt = $conn->prepare($appt_sql);
-$stmt->bind_param("i", $client_id);
-$stmt->execute();
-$appointments_result = $stmt->get_result();
+require 'includes/layout.php';
+require_client();
+$me = row('SELECT * FROM clients WHERE id = ?', 'i', client_id());
+$sql = "SELECT a.*, s.service_name, s.unit_name, s.look, w.full_name AS worker, w.photo_url, r.rating,
+    (SELECT GROUP_CONCAT(x.name ORDER BY x.id SEPARATOR ', ') FROM appointment_extras x WHERE x.appointment_id = a.id) AS extras,
+    (SELECT GROUP_CONCAT(x.extra_id) FROM appointment_extras x WHERE x.appointment_id = a.id) AS extra_ids
+    FROM appointments a JOIN services s ON s.id = a.service_id LEFT JOIN workers w ON w.id = a.worker_id LEFT JOIN reviews r ON r.appointment_id = a.id WHERE a.client_id = ? AND ";
+$coming = rows($sql . "a.status IN ('Pending', 'Confirmed') ORDER BY a.appointment_date", 'i', client_id());
+$past = rows($sql . "a.status IN ('Completed', 'Cancelled') ORDER BY a.appointment_date DESC LIMIT 50", 'i', client_id());
+$first = strtok($me['full_name'], ' ');
+$facts = fn(array $a): string => h(size_text($a, (int) $a['size']) . ($a['extras'] ? ', ' . mb_strtolower($a['extras']) : '') . ($a['total'] !== null ? '. ' . taka($a['total']) : ''));
+page_start('My cleanings');
+page_head("Hello, $first", $coming ? 'Next: ' . $coming[0]['service_name'] . ' on ' . when($coming[0]['appointment_date']) . '.' : '', '<div class="row"><a class="btn" href="schedule.php">Book a cleaning</a></div>');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Client Dashboard - SparkleClean</title>
-    <link rel="stylesheet" href="style.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-</head>
-
-<body>
-    <?php include 'header.php'; ?>
-
-    <main class="container section">
-        <h1 class="page-title">Welcome, <?php echo htmlspecialchars($client['full_name']); ?>!</h1>
-
-        <?php
-        $notices = [
-            'booked' => ['success', 'Your appointment request was sent. We will contact you to confirm it.'],
-            'cancelled' => ['success', 'Your appointment was cancelled.'],
-            'nid_success' => ['success', 'Your NID photos were uploaded. We will review them soon.'],
-            'upload_error' => ['danger', 'Please upload both sides as JPG or PNG photos, each smaller than 5 MB.'],
-            'verify_first' => ['danger', 'Your NID must be verified before you can book.'],
-            'error' => ['danger', 'That did not work. Please try again.'],
-        ];
-        if ($notice = $notices[$_GET['status'] ?? ''] ?? null) {
-            echo '<div class="alert alert-' . $notice[0] . '">' . $notice[1] . '</div>';
-        }
-        ?>
-
-        <!-- NID Verification Section -->
-        <div class="dashboard-card">
-            <h2>Account Verification (NID)</h2>
-            <?php if ($client['nid_verified']): ?>
-                <p class="status-verified">✓ Your NID has been successfully verified.</p>
-            <?php elseif (!empty($client['nid_front_url'])): ?>
-                <p class="status-pending">Your NID has been submitted and is pending review.</p>
-            <?php else: ?>
-                <p>Please upload photos of your National ID (NID) card to verify your account and schedule services.</p>
-                <form action="api/verify_nid.php" method="POST" enctype="multipart/form-data" class="nid-form">
-                    <?php echo csrf_field(); ?>
-                    <div class="input-group">
-                        <label for="nid_front">NID Front Side</label>
-                        <input type="file" id="nid_front" name="nid_front" accept="image/jpeg,image/png" required>
-                    </div>
-                    <div class="input-group">
-                        <label for="nid_back">NID Back Side</label>
-                        <input type="file" id="nid_back" name="nid_back" accept="image/jpeg,image/png" required>
-                    </div>
-                    <button type="submit" class="btn-primary">Upload for Verification</button>
-                </form>
-            <?php endif; ?>
-        </div>
-
-        <!-- Appointments Section -->
-        <div class="dashboard-card">
-            <h2>My Appointments</h2>
-            <?php if ($appointments_result->num_rows > 0): ?>
-                <table class="dashboard-table">
-                    <thead>
-                        <tr>
-                            <th>Service</th>
-                            <th>Date & Time</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while ($appt = $appointments_result->fetch_assoc()): ?>
-                            <tr>
-                                <td data-label="Service"><?php echo htmlspecialchars($appt['service_name']); ?></td>
-                                <td data-label="Date"><?php echo date("F j, Y, g:i a", strtotime($appt['appointment_date'])); ?>
-                                </td>
-                                <td data-label="Status"><span
-                                        class="status-badge status-<?php echo strtolower($appt['status']); ?>"><?php echo htmlspecialchars($appt['status']); ?></span>
-                                </td>
-                                <td data-label="Action">
-                                    <?php if (in_array($appt['status'], ['Pending', 'Confirmed'], true)): ?>
-                                        <form action="api/cancel_appointment.php" method="POST" onsubmit="return confirm('Cancel this appointment?');">
-                                            <?php echo csrf_field(); ?>
-                                            <input type="hidden" name="appointment_id" value="<?php echo $appt['id']; ?>">
-                                            <button type="submit" class="btn-danger small-btn">Cancel</button>
-                                        </form>
-                                    <?php else: ?>
-                                        –
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
-            <?php else: ?>
-                <p>You have no scheduled appointments. <a href="schedule.php">Book a cleaning today!</a></p>
-            <?php endif; ?>
-        </div>
-    </main>
-
-    <footer class="main-footer">
-        <div class="container">
-            <p>&copy; <?php echo date("Y"); ?> SparkleClean Services. All rights reserved.</p>
-        </div>
-    </footer>
-</body>
-
-</html>
+<div class="band tight"><div class="in stack-l">
+<?php if (!$me['nid_verified']): ?>
+<section id="check" class="panel flat split"><?php if ($me['nid_front_url']): ?><div><h2>We are checking your NID</h2><p>You can book as soon as an admin has approved it. This page will say so.</p></div>
+<?php else: ?><div><h2>One check before your first visit</h2><p>Our cleaners go into homes alone, so we look at the NID of everyone who books. The photos are deleted as soon as the check is done. This is a demo, so please use any picture instead of a real NID.</p></div>
+<form class="form" action="api/verify_nid.php" method="post" enctype="multipart/form-data"><?= csrf_field() ?><label class="f">Front of the NID <input type="file" name="nid_front" accept="image/jpeg,image/png" required></label><label class="f">Back of the NID <input type="file" name="nid_back" accept="image/jpeg,image/png" required><small>JPG or PNG, up to 5 MB each</small></label><div><button class="btn act">Send photos</button></div></form><?php endif; ?></section>
+<?php endif; ?>
+<section><h2 class="gap">Coming up</h2>
+<?php if ($coming): ?><ul class="items"><?php foreach ($coming as $a): $d = strtotime($a['appointment_date']); ?>
+<li><div class="with"><div class="date"><b><?= date('j', $d) ?></b><?= date('M', $d) ?></div><div><h3><?= h($a['service_name']) ?></h3><p><?= date('l', $d) . ', ' . str_replace(':00', '', date('g:i a', $d)) ?>, about <?= hours_text($a['hours']) ?>. <?= $facts($a) ?></p><p class="mute"><?= h($a['address']) ?></p>
+<div class="tags" style="margin-top:8px"><?= status_tag($a['status']) ?><?php if ($a['worker']): ?><span class="tag mini"><?= portrait(['id' => $a['worker_id'], 'photo_url' => $a['photo_url']]) . h($a['worker']) ?></span><?php endif; ?></div></div></div>
+<?php if ($d > time()): ?><form class="row" action="api/cancel_appointment.php" method="post"><?= csrf_field() ?><input type="hidden" name="appointment_id" value="<?= $a['id'] ?>"><a class="btn line sm" href="schedule.php?change=<?= $a['id'] ?>">Move</a><button class="btn no sm" data-confirm="Your visit on <?= h(when($a['appointment_date'])) ?> will be cancelled. There is no fee.">Cancel visit</button></form><?php endif; ?></li>
+<?php endforeach; ?></ul><?php else: ?><div class="empty"><h3>Nothing booked</h3><p>Pick a day and we will bring everything.</p><a class="btn act" href="schedule.php">Book a cleaning</a></div><?php endif; ?></section>
+<?php if ($past): ?><section id="past"><h2 class="gap">Earlier visits</h2><ul class="items"><?php foreach ($past as $a): $d = strtotime($a['appointment_date']); ?>
+<li><div class="with"><div class="date old"><b><?= date('j', $d) ?></b><?= date('M', $d) ?></div><div><h3><?= h($a['service_name']) ?></h3><p><?= $facts($a) ?><?= $a['worker'] ? ', with ' . h($a['worker']) : '' ?></p><div class="tags" style="margin-top:8px"><?= status_tag($a['status']) ?><?= $a['rating'] ? stars($a['rating']) : '' ?></div></div></div>
+<div class="row"><?php if ($a['status'] === 'Completed' && !$a['rating']): ?><button type="button" class="btn act sm" data-open="rate<?= $a['id'] ?>">Rate visit</button><?php endif; ?><a class="btn line sm" href="schedule.php?<?= h(http_build_query(['service_id' => $a['service_id'], 'size' => $a['size'], 'worker_id' => (int) $a['worker_id'], 'extras' => array_filter(explode(',', (string) $a['extra_ids']))])) ?>">Book again</a></div>
+<?php if ($a['status'] === 'Completed' && !$a['rating']): ?><dialog id="rate<?= $a['id'] ?>"><h2>How was the visit?</h2><form class="form" action="api/submit_review.php" method="post"><?= csrf_field() ?><input type="hidden" name="appointment_id" value="<?= $a['id'] ?>"><?= star_input('s' . $a['id'] . '-') ?><label class="f">What should others know? <textarea name="comment" rows="4" maxlength="1000" required></textarea></label><div class="row" style="margin:0"><button class="btn act">Send review</button><button type="button" class="btn line" data-close>Not now</button></div></form></dialog><?php endif; ?></li>
+<?php endforeach; ?></ul></section><?php endif; ?>
+</div></div>
+<?php page_end();

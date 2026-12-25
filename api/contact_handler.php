@@ -1,15 +1,11 @@
 <?php
-include 'db_connect.php';
-require_form("../contact.php");
+require '../includes/app.php';
+$back = '../contact.php';
+require_form($back);
 
-$full_name = post('name');
-$email = post('email');
-$message = post('message');
-
-if ($full_name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $message === '') {
-    redirect("../contact.php?status=validation_error");
+if (post('name') === '' || mb_strlen(post('name')) > 150 || !filter_var(post('email'), FILTER_VALIDATE_EMAIL) || strlen(post('email')) > 100 || post('message') === '' || mb_strlen(post('message')) > 3000) {
+    fail($back, 'Please enter your name, a valid email and a message.');
 }
-$stmt = $conn->prepare("INSERT INTO contact_messages (full_name, email, message) VALUES (?, ?, ?)");
-$stmt->bind_param("sss", $full_name, $email, $message);
-$stmt->execute();
-redirect("../contact.php?status=success");
+query('INSERT INTO contact_messages (full_name, email, message) VALUES (?, ?, ?)', 'sss', post('name'), post('email'), post('message'));
+flash('Your message was sent.');
+redirect($back);

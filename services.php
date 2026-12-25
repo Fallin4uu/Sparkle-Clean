@@ -1,49 +1,15 @@
-<?php require_once 'api/db_connect.php'; ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Our Services - SparkleClean</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-</head>
-
-<body>
-    <?php include 'header.php'; ?>
-
-  <main class="container section">
-    <h1 class="page-title">Our Cleaning Services</h1>
-    <div class="grid-3">
-      <?php
-                // Fetch all services from the database
-                $sql = "SELECT id, service_name, description, icon_url FROM services";
-                $result = $conn->query($sql);
-
-                if ($result->num_rows > 0) {
-                    while($service = $result->fetch_assoc()) {
-                        echo '<article class="service-card-full">';
-                        echo '    <img src="' . htmlspecialchars($service['icon_url']) . '" alt="" aria-hidden="true"/>';
-                        echo '    <h3>' . htmlspecialchars($service['service_name']) . '</h3>';
-                        echo '    <p>' . htmlspecialchars($service['description']) . '</p>';
-                        echo '    <a href="schedule.php?service=' . $service['id'] . '" class="btn-secondary">Book Now</a>';
-                        echo '</article>';
-                    }
-                } else {
-                    echo "<p>No services are currently available.</p>";
-                }
-            ?>
-    </div>
-  </main>
-
-  <footer class="main-footer">
-    <div class="container">
-      <p>&copy;
-        <?php echo date("Y"); ?> SparkleClean Services. All rights reserved.
-      </p>
-    </div>
-  </footer>
-</body>
-
-</html>
+<?php
+require 'includes/layout.php';
+page_start('Services');
+page_head('Services', 'Every visit comes with a trained cleaner, the machines and the cleaning products.');
+?>
+<div class="band"><div class="in kinds">
+<?php foreach (services() as $s): ?>
+<section class="kind" id="<?= h($s['look']) ?>"><div class="art <?= h($s['look']) ?>"><?= drawing($s['look']) ?></div>
+<div><h2><?= h($s['service_name']) ?></h2><p class="lead"><?= h($s['description']) ?></p>
+<ul class="has"><?php foreach (array_filter(array_map('trim', explode("\n", (string) $s['includes']))) as $line): ?><li><?= icon('check') . h($line) ?></li><?php endforeach; ?></ul>
+<p class="cost"><b><?= taka($s['base_fee']) ?></b> for 1 <?= h($s['unit_name']) ?><?php if ($s['unit_fee'] > 0): ?>, then <?= taka($s['unit_fee']) ?> for each one more<?php endif; ?>. About <?= hours_text($s['hours']) ?>.</p>
+<a class="btn act" href="schedule.php?service_id=<?= $s['id'] ?>">Book this</a></div></section>
+<?php endforeach; ?>
+</div></div>
+<?php page_end();

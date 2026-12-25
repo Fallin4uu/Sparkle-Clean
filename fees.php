@@ -1,51 +1,17 @@
-<?php require_once 'api/db_connect.php'; ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Our Fees - SparkleClean</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-</head>
-
-<body>
-    <?php include 'header.php'; ?>
-
-  <main class="container section">
-    <h1 class="page-title">Our Pricing</h1>
-    <p class="page-subtitle">Transparent pricing for our professional cleaning services. Custom quotes are available for
-      large commercial spaces.</p>
-    <table class="fees-table">
-      <thead>
-        <tr>
-          <th>Service</th>
-          <th>Description</th>
-          <th>Starting Fee</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php
-                    $result = $conn->query("SELECT service_name, description, base_fee FROM services ORDER BY base_fee");
-                    while($service = $result->fetch_assoc()) {
-                        echo "<tr>";
-                        echo "<td data-label='Service'><strong>" . htmlspecialchars($service['service_name']) . "</strong></td>";
-                        echo "<td data-label='Description'>" . htmlspecialchars($service['description']) . "</td>";
-                        echo "<td data-label='Starting Fee'>৳" . number_format($service['base_fee'], 2) . "</td>";
-                        echo "</tr>";
-                    }
-                ?>
-      </tbody>
-    </table>
-  </main>
-  <footer class="main-footer">
-    <div class="container">
-      <p>&copy;
-        <?php echo date("Y"); ?> SparkleClean Services. All rights reserved.
-      </p>
-    </div>
-  </footer>
-</body>
-
-</html>
+<?php
+require 'includes/layout.php';
+page_start('Prices');
+page_head('Prices', 'One price for the visit. Products, machines and travel inside Dhaka are included.');
+?>
+<div class="band sun"><div class="in"><form class="price-tool" action="schedule.php" data-price>
+<div class="form"><?php include 'includes/price_tool.php'; ?></div>
+<div class="side"><?php include 'includes/price_out.php'; ?><button class="btn">Pick a day</button></div>
+</form></div></div>
+<div class="band"><div class="in split">
+<div><h2>All prices</h2></div>
+<div class="table"><table><thead><tr><th>Service</th><th>First one</th><th>Each one more</th></tr></thead><tbody>
+<?php foreach (services() as $s): ?><tr><td><b><?= h($s['service_name']) ?></b></td><td><?= taka($s['base_fee']) ?> for 1 <?= h($s['unit_name']) ?></td><td><?= taka($s['unit_fee']) ?></td></tr><?php endforeach; ?>
+<?php foreach (extras() as $x): ?><tr><td><?= h($x['name']) ?></td><td><?= taka($x['fee']) ?></td><td>Extra</td></tr><?php endforeach; ?>
+</tbody></table></div>
+</div></div>
+<?php page_end();

@@ -1,2 +1,6 @@
-# National ID photos: nobody can open these by address. Admins see them through api/nid_image.php.
+# Uploaded files are shown, never run
+Options -Indexes
+RemoveHandler .php .phtml .phar
+<FilesMatch "\.(php\d?|phtml|phar|html?|svg)$">
 Require all denied
+</FilesMatch>

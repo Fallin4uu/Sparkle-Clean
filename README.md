@@ -1,102 +1,64 @@
-<h1><strong>SparkleClean Services - Web Application</strong></h1>
+# SparkleClean
 
-SparkleClean Services is a complete, multi-page web application for a professional cleaning company. Built with PHP and MySQL, it allows potential customers to browse services, view prices, and read client reviews. Registered clients can log in to a secure dashboard to schedule appointments and manage their account, which includes a secure NID verification system.
+The website of a cleaning company in Dhaka. Customers see their price, book a visit and choose their cleaner. Staff run the whole business from the admin area.
 
-<h3><strong>Key Features</strong></h3>
+Built with plain PHP, MariaDB, CSS and JavaScript. No framework and nothing to compile.
 
-**Dynamic Public Pages:** The website dynamically loads all content—such as services, pricing, team members, and reviews—directly from the MySQL database.
+## What it does
 
-**Client Authentication:** A secure registration and login system for clients, with password hashing for security.
+**Everybody**
+- Wipes a dusty window clean on the first page, with a mouse, a finger or one click.
+- Sees the price change with the service, the number of rooms and the extras.
 
-**Client Dashboard:** A dedicated dashboard for logged-in users to view their appointment history and manage their account.
+**Customers**
+- Book a day and time. Only times with a free cleaner are offered, and a cleaner can be chosen by name.
+- See who is coming, and move or cancel the visit without writing to anybody.
+- Review a finished visit, book the same one again, and keep their address and password up to date.
 
-**NID Verification System:** A secure process for clients to verify their identity by uploading images of their National ID card, a crucial step for building trust and security.
+**Staff**
+- Confirm visits and assign cleaners. The site refuses two visits at the same time for one cleaner.
+- Check the NID photos of new customers. The photos are deleted as soon as the check is done.
+- Change services, prices, extras and the team, and see what was earned this month.
+- Read messages, remove reviews, suspend accounts, and make one-time password links.
 
-**Appointment Scheduling:** An integrated form that allows verified, logged-in clients to request cleaning appointments for specific services and dates.
+**Security**
+- Passwords are hashed, every form carries a token, and every query is a prepared statement.
+- The server works out every price again, so a changed page cannot change it.
+- After several wrong passwords an account's login pauses for a while.
+- NID photos cannot be opened by address. Only an admin can see them.
 
-**Review & Rating System:** Registered clients can submit star ratings and written feedback, which are then displayed publicly on the reviews page.
+## Run it on your computer
 
-**Contact Form:** A functional contact form that captures user messages and stores them in the database for administrative review.
+1. Install [XAMPP](https://www.apachefriends.org/) and start Apache and MySQL.
+2. Put this folder in `htdocs`, for example `C:/xampp/htdocs/sparkle-clean`.
+3. Open http://localhost/phpmyadmin, choose **Import**, and import `sparkle_clean.sql`.
+   If you already have an older `sparkle_clean` database, import `upgrade.sql` instead. It keeps your data.
+4. Open http://localhost/sparkle-clean
 
-**Responsive Design:** The entire website is styled with a single, comprehensive CSS file that ensures a seamless experience on desktops, tablets, and mobile devices.
+The connection settings are at the top of `includes/app.php` and already match a new XAMPP installation.
 
+## Demo accounts
 
-<h3><strong>Setup and Installation</strong></h3>
+| Role | Login | Password | Page |
+| --- | --- | --- | --- |
+| Customer | demo@example.com | demo1234 | `login.php` |
+| Admin | admin | admin123 | `admin_login.php` |
 
-To run this project locally, you will need a server environment like XAMPP.
+Every person, price, visit and review in the database is a sample. Change these passwords before you put the site online.
 
-**Prerequisites:**
+## Where things are
 
-Ensure you have XAMPP installed and running (with Apache and MySQL services started).
+| Folder or file | What is in it |
+| --- | --- |
+| `includes/app.php` | Database, prices, free times and other shared code |
+| `includes/layout.php` | The top bar, footer and drawings |
+| `style.css`, `site.js` | All styling and interaction |
+| `api/` | The scripts that forms are sent to |
+| `admin_dashboard.php` | The admin area |
 
-**Clone the Repository:**
+## Not included
 
-git clone [https://github.com/Fallin4uu/Sparkle-Clean.git](https://github.com/Fallin4uu/Sparkle-Clean.git)
+- The site sends no email or text message.
+- No online payment. Customers pay after the visit.
 
-Alternatively, download the project files and place them in your XAMPP htdocs directory.
-
-**Database Setup:**
-
-Open phpMyAdmin by navigating to http://localhost/phpmyadmin.
-
-Create a new database named sparkle_clean.
-
-Select the sparkle_clean database and go to the "Import" tab.
-
-Upload and import the sparkle_clean.sql file provided in the repository to create and populate all necessary tables.
-
-**Database Connection:**
-
-Open the api/db_connect.php
-
-Verify that the database credentials ($servername, $username, $password, $dbname) match your local MySQL setup. The default XAMPP setup usually has a blank password for the root user.
-
-**Upgrading an older database:** if you imported `sparkle_clean.sql` before, import `upgrade.sql` once to add worker ratings.
-
-**Demo accounts (local use only):**
-
-- Admin: `admin` / `admin123` at `admin_login.php`. Change the password at the bottom of the admin dashboard before putting the site online.
-- Client: `demo@example.com` / `demo1234`
-
-**Run the Application:**
-
-Open your web browser and navigate to http://localhost/sparkle-clean/home.php.
-
-**Project Structure**
-
-/sparkleclean/
-
-
-    ├── 📄 admin_dashboard.php  # Admin Dashboard page
-    ├── 📄 admin_login.php      # Admin login page
-    ├── 📄 ratings.php          # Ratings page
-    ├── 📄 home.php             # Main landing page
-    ├── 📄 services.php         # Displays all cleaning services
-    ├── 📄 reviews.php          # Shows client reviews and form
-    ├── 📄 workers.php          # Lists team members
-    ├── 📄 contact.php          # Contact form and information
-    ├── 📄 schedule.php         # Appointment booking form
-    ├── 📄 fees.php             # Pricing table
-    ├── 📄 login.php            # Client login page
-    ├── 📄 registration.php     # Client registration page
-    ├── 📄 dashboard.php        # Secure client dashboard
-    ├── 📄 header.php           # Reusable dynamic header
-    ├── 📄 style.css            # Single stylesheet for all pages
-    ├── 📄 sparkle_clean.sql   # SQL file for database creation
-    ├── 📄 upgrade.sql         # Adds newer tables to an existing database
-    ├── 📁 api/                  # Backend scripts
-        ├── 📄 admin_verify_handler.php
-        ├── 📄 admin_update.php
-        ├── 📄 nid_image.php
-        ├── 📄 schedule_appointment.php
-        ├── 📄 cancel_appointment.php
-        ├── 📄 db_connect.php
-        ├── 📄 register.php
-        ├── 📄 login.php
-        ├── 📄 logout.php
-        ├── 📄 submit_review.php
-        ├── 📄 admin_login_handler.php
-        ├── 📄 verify_nid.php
-        └── 📄 contact_handler.php
-    └── 📁 uploads/
-            └── 📁 nid/
+Designed and built by [Ashfaq Rahman Khan Araf](https://ashfaqaraf.github.io).
