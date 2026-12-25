@@ -1,17 +1,18 @@
 <?php
-include 'db_connect.php';
-require_form("../admin_login.php");
+require '../includes/app.php';
+$back = '../admin_login.php';
+require_form($back);
+$username = mb_substr(post('username'), 0, 100);
 
-$username = post('username');
-$stmt = $conn->prepare("SELECT id, username, password FROM admins WHERE username = ?");
-$stmt->bind_param("s", $username);
-$stmt->execute();
-$admin = $stmt->get_result()->fetch_assoc();
-
-if ($admin && password_verify((string) ($_POST['password'] ?? ''), $admin['password'])) {
-    session_regenerate_id(true); // a new session id, so an old one cannot be reused
-    $_SESSION['admin_id'] = $admin['id'];
-    $_SESSION['admin_username'] = $admin['username'];
-    redirect("../admin_dashboard.php");
+if (too_many_tries("admin:$username")) {
+    fail($back, 'Too many tries. Please wait 15 minutes.');
 }
-redirect("../admin_login.php?error=1");
+$admin = row('SELECT id, password FROM admins WHERE username = ?', 's', $username);
+$right = $admin && password_verify((string) ($_POST['password'] ?? ''), $admin['password']);
+count_try("admin:$username", $right);
+if (!$right) {
+    fail($back, 'That username and password do not match.');
+}
+session_regenerate_id(true); // a new session id, so an old one cannot be reused
+$_SESSION['admin_id'] = $admin['id'];
+redirect('../admin_dashboard.php');

@@ -1,82 +1,18 @@
-<?php require_once 'api/db_connect.php'; ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Client Reviews - SparkleClean</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-</head>
-
-<body>
-    <?php include 'header.php'; ?>
-
-  <main class="container section">
-    <h1 class="page-title">What Our Clients Say</h1>
-    <div class="review-list-full">
-      <?php
-                // Fetch all reviews from the database
-                $sql = "SELECT r.rating, r.comment, c.full_name FROM reviews r JOIN clients c ON r.client_id = c.id ORDER BY r.review_date DESC";
-                $result = $conn->query($sql);
-                if ($result->num_rows > 0) {
-                    while($review = $result->fetch_assoc()) {
-                        $rating_stars = str_repeat('★', $review['rating']) . str_repeat('☆', 5 - $review['rating']);
-                        echo '<div class="review-full">';
-                        echo '    <div class="star-rating">' . $rating_stars . '</div>';
-                        echo '    <p>“' . htmlspecialchars($review['comment']) . '”</p>';
-                        echo '    <div class="author">— ' . htmlspecialchars($review['full_name']) . '</div>';
-                        echo '</div>';
-                    }
-                } else {
-                    echo "<p>No reviews have been submitted yet.</p>";
-                }
-             ?>
-    </div>
-
-    <div class="review-form-container">
-      <h2>Leave a Review</h2>
-      <?php
-      if (($_GET['status'] ?? '') === 'success') {
-          echo '<div class="alert alert-success">Thank you for your review!</div>';
-      } elseif (($_GET['status'] ?? '') === 'error') {
-          echo '<div class="alert alert-danger">Please choose a rating and write a few words.</div>';
-      }
-      ?>
-      <?php if (isset($_SESSION['client_id'])): ?>
-      <form action="api/submit_review.php" method="POST">
-<?php echo csrf_field(); ?>
-        <div class="input-group">
-          <label for="rating">Your Rating</label>
-          <select id="rating" name="rating" required>
-            <option value="5">★★★★★ (Excellent)</option>
-            <option value="4">★★★★☆ (Great)</option>
-            <option value="3">★★★☆☆ (Good)</option>
-            <option value="2">★★☆☆☆ (Fair)</option>
-            <option value="1">★☆☆☆☆ (Poor)</option>
-          </select>
-        </div>
-        <div class="input-group">
-          <label for="comment">Your Feedback</label>
-          <textarea id="comment" name="comment" rows="5" required
-            placeholder="Tell us about your experience..."></textarea>
-        </div>
-        <button type="submit" class="btn-primary">Submit Review</button>
-      </form>
-      <?php else: ?>
-      <p>You must be <a href="login.php">logged in</a> to leave a review.</p>
-      <?php endif; ?>
-    </div>
-  </main>
-
-  <footer class="main-footer">
-    <div class="container">
-      <p>&copy;
-        <?php echo date("Y"); ?> SparkleClean Services. All rights reserved.
-      </p>
-    </div>
-  </footer>
-</body>
-
-</html>
+<?php
+require 'includes/layout.php';
+$all = row('SELECT COUNT(*) AS n, AVG(rating) AS average FROM reviews');
+$counts = array_column(rows('SELECT rating, COUNT(*) AS n FROM reviews GROUP BY rating'), 'n', 'rating');
+$page = max(1, min((int) ceil(max(1, $all['n']) / 12), (int) (is_scalar($_GET['page'] ?? 1) ? $_GET['page'] ?? 1 : 1)));
+page_start('Reviews');
+page_head('Reviews', 'Only customers whose visit is done can write one.');
+?>
+<div class="band"><div class="in">
+<?php if ($all['n']): ?>
+<div class="score"><p><b><?= number_format($all['average'], 1) ?></b> of 5, from <?= $all['n'] . ($all['n'] == 1 ? ' visit' : ' visits') ?></p>
+<ul><?php for ($n = 5; $n >= 1; $n--): $c = $counts[$n] ?? 0; ?><li><span><?= $n ?> star<?= $n > 1 ? 's' : '' ?></span><i style="--v:<?= $c / $all['n'] * 100 ?>%"></i><span><?= $c ?></span></li><?php endfor; ?></ul></div>
+<div class="cols quotes"><?= implode('', array_map('review_card', reviews(12, ($page - 1) * 12))) ?></div>
+<?php if ($all['n'] > 12): ?><nav class="pages" aria-label="Pages"><?php for ($i = 1; $i <= ceil($all['n'] / 12); $i++): ?><a href="reviews.php?page=<?= $i ?>"<?= $i === $page ? ' aria-current="page"' : '' ?>><?= $i ?></a><?php endfor; ?></nav><?php endif; ?>
+<?php else: ?><div class="empty"><h3>No reviews yet</h3><p>Yours could be the first.</p><a class="btn" href="schedule.php">Book a cleaning</a></div><?php endif; ?>
+<?php if (client_id()): ?><p style="margin-top:48px"><a class="link" href="dashboard.php#past">Review a visit you had</a></p><?php endif; ?>
+</div></div>
+<?php page_end();

@@ -1,18 +1,15 @@
 <?php
-include 'db_connect.php';
-
-// Check if user is logged in
-if (!isset($_SESSION['client_id'])) {
-    redirect("../login.php?error=loginrequired");
-}
-require_form("../reviews.php");
+require '../includes/app.php';
+require_client();
+$back = '../dashboard.php#past';
+require_form($back);
 
 $rating = (int) post('rating');
-$comment = post('comment');
-if ($rating < 1 || $rating > 5 || $comment === '') {
-    redirect("../reviews.php?status=error");
+if ($rating < 1 || $rating > 5 || post('comment') === '' || mb_strlen(post('comment')) > 1000) {
+    fail($back, 'Please choose from 1 to 5 stars and write a few words.');
 }
-$stmt = $conn->prepare("INSERT INTO reviews (client_id, rating, comment) VALUES (?, ?, ?)");
-$stmt->bind_param("iis", $_SESSION['client_id'], $rating, $comment);
-$stmt->execute();
-redirect("../reviews.php?status=success");
+// Only for a finished visit of this customer, and once for each visit
+query("INSERT IGNORE INTO reviews (client_id, service_id, worker_id, appointment_id, rating, comment)
+    SELECT client_id, service_id, worker_id, id, ?, ? FROM appointments WHERE id = ? AND client_id = ? AND status = 'Completed'", 'isii', $rating, post('comment'), (int) post('appointment_id'), client_id());
+$conn->affected_rows ? flash('Thank you. Your review is on the site.') : flash('That visit cannot be reviewed.', 'bad');
+redirect($back);
